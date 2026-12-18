@@ -25,6 +25,14 @@ Cada solicitud de Catalyst (*Diagnostic Summary*, ayuda en el Designer, *Agents*
 
 ---
 
+## Video: el módulo en uso
+
+[![Video del módulo en uso en YouTube](https://img.youtube.com/vi/KtuQa-3cAR8/hqdefault.jpg)](https://youtu.be/KtuQa-3cAR8?t=1495)
+
+▶ [Ver en YouTube (desde el minuto 24:55)](https://youtu.be/KtuQa-3cAR8?t=1495)
+
+---
+
 ## Instalación y uso
 
 ### Paso 1: Instalar Claude Code (en la computadora del gateway)
