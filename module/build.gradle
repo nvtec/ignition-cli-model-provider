@@ -1,0 +1,214 @@
+plugins {
+    id 'java'
+}
+
+// Compiles against the Ignition 2027 installed on this computer (override with -PignitionHome=... or IGNITION_HOME).
+def osName = System.getProperty('os.name', '').toLowerCase()
+def defaultIgnitionHome = osName.contains('win') ? 'C:/Program Files/Inductive Automation/Ignition'
+        : osName.contains('mac') ? '/Applications/Ignition'
+        : '/usr/local/bin/ignition'
+def ignitionHome = file(project.findProperty('ignitionHome') ?: System.getenv('IGNITION_HOME') ?: defaultIgnitionHome)
+def catalystModl = new File(ignitionHome, 'user-lib/modules/Catalyst Core-module.modl')
+def catalystJarsDir = layout.buildDirectory.dir('catalyst-jars')
+
+def moduleVersion = '1.0.7'
+
+tasks.register('catalystJars', Copy) {
+    description = 'Unpacks the Catalyst Core jars to compile against.'
+    from(zipTree(catalystModl)) { include '*.jar' }
+    into catalystJarsDir
+}
+
+dependencies {
+    implementation project(':core')
+    compileOnly fileTree(dir: new File(ignitionHome, 'lib/core/common'), include: '*.jar')
+    compileOnly fileTree(dir: new File(ignitionHome, 'lib/core/gateway'), include: '*.jar')
+    compileOnly fileTree(dir: catalystJarsDir, include: '*.jar')
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.release = 25
+    options.encoding = 'UTF-8'
+    dependsOn 'catalystJars'
+}
+
+jar {
+    archiveFileName = 'claude-subscription-gateway.jar'
+}
+
+def moduleXml = """<?xml version="1.0" encoding="UTF-8"?>
+<modules>
+\t<module>
+\t\t<name>Claude Subscription Provider</name>
+\t\t<id>com.nvtec.claudesubscription</id>
+\t\t<version>${moduleVersion}</version>
+\t\t<description>Adds a Catalyst model provider that uses your Claude subscription through the Claude Code command line.</description>
+\t\t<requiredIgnitionVersion>2027.2.0</requiredIgnitionVersion>
+\t\t<requiredFrameworkVersion>8</requiredFrameworkVersion>
+\t\t<freeModule>true</freeModule>
+\t\t<depends scope="G" required="true">com.inductiveautomation.catalyst.core</depends>
+\t\t<hook scope="G">com.nvtec.claudebridge.ignition.GatewayHook</hook>
+\t\t<jar scope="G">claude-bridge-core.jar</jar>
+\t\t<jar scope="G">claude-subscription-gateway.jar</jar>
+\t</module>
+</modules>
+"""
+
+def moduleXmlFile = layout.buildDirectory.file('modl/module.xml')
+
+tasks.register('moduleXml') {
+    outputs.file moduleXmlFile
+    doLast {
+        def f = moduleXmlFile.get().asFile
+        f.parentFile.mkdirs()
+        f.text = moduleXml
+    }
+}
+
+tasks.register('modlUnsigned', Zip) {
+    description = 'Packages the Ignition module (.modl) before signing.'
+    dependsOn 'jar', ':core:jar', 'moduleXml'
+    archiveFileName = 'Claude-Subscription-Provider-unsigned.modl'
+    destinationDirectory = layout.buildDirectory.dir('modl-unsigned')
+    from(moduleXmlFile)
+    from(tasks.named('jar'))
+    from(project(':core').tasks.named('jar'))
+}
+
+// ---------------------------------------------------------------- signing
+// Ignition 2027 accepts modules signed by any certificate (ModuleUtil.verifySignaturePropertiesFile): every
+// file in the .modl gets a SHA256withRSA signature in signatures.properties (key "/<name>", standard Base64),
+// and certificates.p7b carries the certificate whose public key checks them. The gateway shows that certificate
+// on install and asks to trust it. The key is made once, on this computer, and kept so every build signs alike.
+
+def signingDir = layout.projectDirectory.dir('signing')
+// The certificate is issued in the publisher's name (override with -PsigningOrganization="..." or SIGNING_ORGANIZATION).
+def signingOrganization = (project.findProperty('signingOrganization')
+        ?: System.getenv('SIGNING_ORGANIZATION')
+        ?: 'Claude Subscription Provider (self-signed)').toString()
+// Ignition's install page shows only the certificate's common name (CN) as signer and issuer
+// (ModuleCertificate.from reads the "CN" RDN), so the publisher's name goes there.
+def escapedOrganization = signingOrganization.replace(',', '\\,')
+def signingSubject = "CN=${escapedOrganization}, OU=Ignition modules, O=${escapedOrganization}".toString()
+def defaultKeystoreName = java.text.Normalizer.normalize(signingOrganization, java.text.Normalizer.Form.NFD)
+        .replaceAll('\\p{M}', '').toLowerCase().replaceAll('[^a-z0-9]+', '-').replaceAll('^-|-$', '') + '-module-signing.p12'
+def customKeystore = project.findProperty('keystoreFile') ?: System.getenv('KEYSTORE_FILE')
+def keystoreFile = customKeystore ? file(customKeystore) : signingDir.file(defaultKeystoreName).asFile
+def keystorePass = (project.findProperty('keystorePassword')
+        ?: System.getenv('KEYSTORE_PASSWORD')
+        ?: 'claude-subscription-local').toString()
+def keyAlias = (project.findProperty('keyAlias')
+        ?: System.getenv('KEY_ALIAS')
+        ?: 'claude-subscription').toString()
+def signedModl = layout.buildDirectory.file('modl-out/Claude-Subscription-Provider.modl')
+
+tasks.register('signingKey') {
+    description = 'Creates the self-signed module-signing certificate (once).'
+    outputs.file keystoreFile
+    onlyIf { !keystoreFile.exists() }
+    doLast {
+        keystoreFile.parentFile.mkdirs()
+        def keytool = new File(System.getProperty('java.home'), 'bin/keytool' + (System.getProperty('os.name').toLowerCase().contains('win') ? '.exe' : ''))
+        def cmd = [keytool.absolutePath, '-genkeypair', '-alias', keyAlias, '-keyalg', 'RSA', '-keysize', '4096',
+                   '-sigalg', 'SHA256withRSA', '-validity', '3650', '-storetype', 'PKCS12',
+                   '-keystore', keystoreFile.absolutePath, '-storepass', keystorePass, '-keypass', keystorePass,
+                   '-dname', signingSubject]
+        def p = new ProcessBuilder(cmd).redirectErrorStream(true).start()
+        def out = p.inputStream.text
+        if (p.waitFor() != 0) {
+            throw new GradleException("keytool failed: " + out)
+        }
+    }
+}
+
+tasks.register('modl') {
+    description = 'Signs the Ignition module (.modl) with the local certificate.'
+    dependsOn 'modlUnsigned', 'signingKey'
+    def unsigned = tasks.named('modlUnsigned').flatMap { it.archiveFile }
+    inputs.file unsigned
+    inputs.file keystoreFile
+    outputs.file signedModl
+    doLast {
+        def ks = java.security.KeyStore.getInstance('PKCS12')
+        keystoreFile.withInputStream { ks.load(it, keystorePass.toCharArray()) }
+        def key = (java.security.PrivateKey) ks.getKey(keyAlias, keystorePass.toCharArray())
+        def chain = ks.getCertificateChain(keyAlias) as List
+        def cf = java.security.cert.CertificateFactory.getInstance('X.509')
+        byte[] p7b = cf.generateCertPath(chain).getEncoded('PKCS7')
+
+        def entries = new LinkedHashMap<String, byte[]>()
+        def zin = new java.util.zip.ZipFile(unsigned.get().asFile)
+        try {
+            zin.entries().each { e ->
+                if (!e.directory) {
+                    entries[e.name] = zin.getInputStream(e).bytes
+                }
+            }
+        } finally {
+            zin.close()
+        }
+        def props = new Properties()
+        entries.each { name, bytes ->
+            def sig = java.security.Signature.getInstance('SHA256withRSA')
+            sig.initSign(key)
+            sig.update(bytes)
+            props.setProperty('/' + name, Base64.encoder.encodeToString(sig.sign()))
+        }
+        def propsBytes = new ByteArrayOutputStream()
+        props.store(propsBytes, null)
+
+        def out = signedModl.get().asFile
+        out.parentFile.mkdirs()
+        new java.util.zip.ZipOutputStream(new FileOutputStream(out)).withCloseable { zout ->
+            entries.each { name, bytes ->
+                zout.putNextEntry(new java.util.zip.ZipEntry(name))
+                zout.write(bytes)
+                zout.closeEntry()
+            }
+            zout.putNextEntry(new java.util.zip.ZipEntry('certificates.p7b'))
+            zout.write(p7b)
+            zout.closeEntry()
+            zout.putNextEntry(new java.util.zip.ZipEntry('signatures.properties'))
+            zout.write(propsBytes.toByteArray())
+            zout.closeEntry()
+        }
+        logger.lifecycle("Signed ${entries.size()} files into ${out.name} with '${((java.security.cert.X509Certificate) chain[0]).subjectX500Principal.name}'")
+    }
+}
+
+// Checks the signed .modl with Ignition's own verifier (ModuleUtil.verifyModuleSignatures from the installed
+// gateway), so a signature the gateway would refuse fails the build here instead.
+sourceSets {
+    verifier {
+        java.srcDir 'src/verifier/java'
+    }
+}
+
+dependencies {
+    verifierImplementation fileTree(dir: new File(ignitionHome, 'lib/core/common'), include: '*.jar')
+    verifierImplementation fileTree(dir: new File(ignitionHome, 'lib/core/gateway'), include: '*.jar')
+}
+
+tasks.named('compileVerifierJava') {
+    options.release = 25
+}
+
+tasks.register('verifyModl', JavaExec) {
+    description = "Verifies the signed .modl with the installed gateway's own code."
+    dependsOn 'modl'
+    classpath = sourceSets.verifier.runtimeClasspath
+    mainClass = 'com.nvtec.claudebridge.verify.VerifyModl'
+    args signedModl.get().asFile.absolutePath
+    dependsOn 'verifyUnsignedRefused'
+}
+
+tasks.register('verifyUnsignedRefused', JavaExec) {
+    description = 'Control: the same verifier must refuse the unsigned copy.'
+    dependsOn 'modlUnsigned', 'compileVerifierJava'
+    classpath = sourceSets.verifier.runtimeClasspath
+    mainClass = 'com.nvtec.claudebridge.verify.VerifyModl'
+    args tasks.named('modlUnsigned').get().archiveFile.get().asFile.absolutePath, '--expect-refused'
+}
+
+assemble.dependsOn 'modl'
+build.dependsOn 'verifyModl'
