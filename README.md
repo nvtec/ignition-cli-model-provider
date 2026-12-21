@@ -1,3 +1,5 @@
+🌐 **Español** | [English](README.en.md)
+
 # Proveedor "Claude Subscription (CLI)" para Ignition 2027 Catalyst
 
 Módulo gratuito para **Ignition 2027** que agrega a Catalyst un tipo de proveedor de modelos llamado **`Claude Subscription (CLI)`**.
