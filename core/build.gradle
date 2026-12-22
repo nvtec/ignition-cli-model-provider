@@ -8,5 +8,5 @@ tasks.withType(JavaCompile).configureEach {
 }
 
 jar {
-    archiveFileName = 'claude-bridge-core.jar'
+    archiveFileName = 'cli-model-provider-core.jar'
 }

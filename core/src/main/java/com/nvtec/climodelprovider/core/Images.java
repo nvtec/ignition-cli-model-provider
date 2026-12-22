@@ -1,4 +1,4 @@
-package com.nvtec.claudebridge.core;
+package com.nvtec.climodelprovider.core;
 
 import java.util.Base64;
 import java.util.List;

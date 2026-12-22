@@ -1,4 +1,4 @@
-package com.nvtec.claudebridge.ignition;
+package com.nvtec.climodelprovider.ignition;
 
 import com.inductiveautomation.ai.common.ModelProvider;
 import com.inductiveautomation.ai.gateway.config.ModelProviderExtensionPoint;
@@ -11,13 +11,13 @@ import com.inductiveautomation.ignition.gateway.secrets.SecretReferenceProperty;
 
 import java.util.Optional;
 
-/** The "Claude Subscription (CLI)" choice in Catalyst's list of model provider types. */
+/** The "CLI Model Provider" choice in Catalyst's list of model provider types. */
 public class ClaudeCliProviderType extends ModelProviderExtensionPoint<ClaudeCliSettings> {
 
-    public static final String TYPE_ID = "ClaudeSubscriptionCli";
+    public static final String TYPE_ID = "CliModelProvider";
 
     public ClaudeCliProviderType() {
-        super(TYPE_ID, "ClaudeCli.Provider.Name", "ClaudeCli.Provider.Description", ClaudeCliSettings.class);
+        super(TYPE_ID, "CliModelProvider.Provider.Name", "CliModelProvider.Provider.Description", ClaudeCliSettings.class);
         addReferenceProperty("oauthToken", SecretReferenceProperty.<ClaudeCliSettings>builder()
                 .setGetSecretConfigFunction(ClaudeCliSettings::oauthToken)
                 .setUpdateSecretConfigFunction(ClaudeCliSettings::withOauthToken)
@@ -40,7 +40,7 @@ public class ClaudeCliProviderType extends ModelProviderExtensionPoint<ClaudeCli
     @Override
     public Optional<ClaudeCliSettings> defaultSettings() {
         return Optional.of(new ClaudeCliSettings("", "", null, "sonnet", "sonnet, opus, haiku", "", 300, true,
-                com.nvtec.claudebridge.core.ClaudeCli.DEFAULT_MAX_CONCURRENT));
+                com.nvtec.climodelprovider.core.ClaudeCli.DEFAULT_MAX_CONCURRENT));
     }
 
     @Override

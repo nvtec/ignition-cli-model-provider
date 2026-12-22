@@ -1,4 +1,4 @@
-package com.nvtec.claudebridge.core;
+package com.nvtec.climodelprovider.core;
 
 import java.io.ByteArrayOutputStream;
 import java.io.File;
@@ -543,12 +543,12 @@ public final class ClaudeCli {
             // /tmp is shared by every account on Linux: a fixed name made by one account locks out the others, so each
             // run of this program makes its own (readable only by this account), again if a cleaner removed it.
             if (privateWorkDir == null || !Files.isDirectory(privateWorkDir)) {
-                privateWorkDir = Files.createTempDirectory("claude-bridge-work-");
+                privateWorkDir = Files.createTempDirectory("cli-model-provider-work-");
                 privateWorkDir.toFile().deleteOnExit();
             }
             return privateWorkDir;
         }
-        Path p = Path.of(System.getProperty("java.io.tmpdir"), "claude-bridge-work");
+        Path p = Path.of(System.getProperty("java.io.tmpdir"), "cli-model-provider-work");
         Files.createDirectories(p);
         return p;
     }

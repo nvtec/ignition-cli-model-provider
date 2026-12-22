@@ -1,7 +1,7 @@
-package com.nvtec.claudebridge.ignition;
+package com.nvtec.climodelprovider.ignition;
 
-import com.nvtec.claudebridge.core.ClaudeCli;
-import com.nvtec.claudebridge.core.Models;
+import com.nvtec.climodelprovider.core.ClaudeCli;
+import com.nvtec.climodelprovider.core.Models;
 import com.inductiveautomation.ai.common.ModelProvider;
 import com.inductiveautomation.ai.gateway.headers.HeaderUtils;
 import com.inductiveautomation.ignition.common.ai.ModelCapability;
@@ -15,7 +15,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 
-/** One configured "Claude Subscription (CLI)" provider: lists the models and hands out chat models. */
+/** One configured "CLI Model Provider" provider: lists the models and hands out chat models. */
 public class ClaudeCliModelProvider implements ModelProvider {
 
     private final String name;
@@ -30,7 +30,7 @@ public class ClaudeCliModelProvider implements ModelProvider {
         this.settings = settings;
         this.profileTimeout = profileTimeout;
         if (!"__preview__".equals(name)) {
-            org.slf4j.LoggerFactory.getLogger("ClaudeSubscription").info("Model provider '{}' runs {}", name,
+            org.slf4j.LoggerFactory.getLogger("CliModelProvider").info("Model provider '{}' runs {}", name,
                     new ClaudeCli(cliSettings()).describe());
         }
     }

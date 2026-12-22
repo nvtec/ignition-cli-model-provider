@@ -1,8 +1,8 @@
-package com.nvtec.claudebridge.ignition;
+package com.nvtec.climodelprovider.ignition;
 
-import com.nvtec.claudebridge.core.ClaudeCli;
-import com.nvtec.claudebridge.core.Conversation;
-import com.nvtec.claudebridge.core.Json;
+import com.nvtec.climodelprovider.core.ClaudeCli;
+import com.nvtec.climodelprovider.core.Conversation;
+import com.nvtec.climodelprovider.core.Json;
 import dev.langchain4j.agent.tool.ToolExecutionRequest;
 import dev.langchain4j.agent.tool.ToolSpecification;
 import dev.langchain4j.data.message.AiMessage;
@@ -33,7 +33,7 @@ public class ClaudeCliChatModel implements ChatModel {
     private final String modelName;
     private final List<ChatModelListener> listeners;
     private final boolean limitNoticeAsAnswer;
-    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger("ClaudeSubscription");
+    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger("CliModelProvider");
 
     public ClaudeCliChatModel(ClaudeCli cli, String modelName, ChatModelListener listener, boolean limitNoticeAsAnswer) {
         this.cli = cli;
@@ -165,8 +165,8 @@ public class ClaudeCliChatModel implements ChatModel {
             } else if (content instanceof dev.langchain4j.data.message.ImageContent ic && ic.image() != null) {
                 dev.langchain4j.data.image.Image img = ic.image();
                 Conversation.Image picture = img.base64Data() != null
-                        ? com.nvtec.claudebridge.core.Images.of(img.mimeType(), img.base64Data())
-                        : com.nvtec.claudebridge.core.Images.fromDataUrl(img.url() == null ? null : img.url().toString());
+                        ? com.nvtec.climodelprovider.core.Images.of(img.mimeType(), img.base64Data())
+                        : com.nvtec.climodelprovider.core.Images.fromDataUrl(img.url() == null ? null : img.url().toString());
                 if (picture != null) {
                     images.add(picture);
                 } else {

@@ -1,9 +1,9 @@
-// Gradle build for the Ignition 2027 "Claude Subscription Provider" module.
+// Gradle build for the Ignition 2027 "CLI Model Provider" module.
 // Run `gradle :module:build` to compile, sign, and verify the .modl, or `gradle distModule` to also copy it to dist/.
 
 tasks.register('distModule', Copy) {
     description = 'Builds, signs, verifies, and copies the Ignition module (.modl) into dist/.'
     dependsOn ':module:verifyModl'
-    from(project(':module').layout.buildDirectory.file('modl-out/Claude-Subscription-Provider.modl'))
+    from(project(':module').layout.buildDirectory.file('modl-out/CLI-Model-Provider.modl'))
     into layout.projectDirectory.dir('dist')
 }

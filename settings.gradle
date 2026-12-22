@@ -1,4 +1,4 @@
-rootProject.name = 'claude-bridge'
+rootProject.name = 'cli-model-provider'
 
 include 'core'
 include 'module'

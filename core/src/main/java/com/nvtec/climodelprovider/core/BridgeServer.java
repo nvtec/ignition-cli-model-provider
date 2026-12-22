@@ -1,4 +1,4 @@
-package com.nvtec.claudebridge.core;
+package com.nvtec.climodelprovider.core;
 
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
@@ -81,7 +81,7 @@ public final class BridgeServer {
                 : new InetSocketAddress(InetAddress.getLoopbackAddress(), port);
         HttpServer s = HttpServer.create(addr, 0);
         pool = Executors.newFixedThreadPool(4, r -> {
-            Thread t = new Thread(r, "claude-bridge-http");
+            Thread t = new Thread(r, "cli-model-provider-http");
             t.setDaemon(true);
             return t;
         });
@@ -128,7 +128,7 @@ public final class BridgeServer {
                 return;
             }
             if (path.equals("/") || path.equals("/health") || path.equals("/v1") || path.equals("/v1/")) {
-                send(ex, 200, Json.obj("ok", true, "service", "Claude subscription bridge",
+                send(ex, 200, Json.obj("ok", true, "service", "CLI Model Provider bridge",
                         "anthropic_base_url", base(ex), "openai_base_url", base(ex),
                         "models", models.stream().map(Models.Model::id).toList()));
                 return;

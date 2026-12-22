@@ -1,8 +1,10 @@
 🌐 [Español](README.md) | **English**
 
-# "Claude Subscription (CLI)" Provider for Ignition 2027 Catalyst
+# CLI Model Provider for Ignition 2027 Catalyst
 
-A free module for **Ignition 2027** that adds a model provider type called **`Claude Subscription (CLI)`** to Catalyst.
+> **Free and made for the Ignition community.** The module runs entirely on your own gateway. If you paste a token into the provider, Ignition stores it encrypted on your gateway, and it is never sent to the module's developer. Claude Code connects directly to Anthropic with your own account.
+
+A module for **Ignition 2027** that adds a model provider type called **`CLI Model Provider`** to Catalyst.
 
 Every Catalyst request (*Diagnostic Summary*, Designer assistance, *Agents*, etc.) is handled by running `claude -p` locally using your Claude subscription instead of a paid API key.
 
@@ -147,7 +149,7 @@ The session also expires. When it does, run `claude auth login` again.
 
 ### Step 3: Install the module in Ignition
 
-1. Download the `Claude-Subscription-Provider.modl` file from the **Releases** section of this repository (or [build it yourself](#build-from-source)).
+1. Download the latest `.modl` file from the **Releases** section of this repository (or [build it yourself](#build-from-source)).
 2. In the gateway web interface, go to **`Platform → Modules → Install`** and upload the `.modl` file.
 3. The module is signed with a self-signed certificate. When the gateway shows the certificate trust screen, accept it. You don't need to change the gateway's security settings.
 4. Restart the gateway once so Catalyst loads the new provider type.
@@ -157,7 +159,7 @@ The session also expires. When it does, run `claude auth login` again.
 ### Step 4: Create the provider in Catalyst
 
 1. Go to **`Connections → Catalyst → Model Providers → Create Model Provider`**.
-2. Select the **`Claude Subscription (CLI)`** type and give it a name (for example, `Claude`).
+2. Select the **`CLI Model Provider`** type and give it a name (for example, `Claude`).
 3. Fill in the **Claude Code** section:
 
    | Field | What to enter |
@@ -276,7 +278,7 @@ The value is visible to anyone who can run `docker inspect`, so the provider fie
 
 ### `"Model provider unreachable"` or errors when responding
 
-1. Check the gateway log and search for `ClaudeSubscription`:
+1. Check the gateway log and search for `CliModelProvider`:
    - **Windows:** usually `C:\Program Files\Inductive Automation\Ignition\logs\wrapper.log`
    - **Linux and macOS:** `<ignition>/logs/wrapper.log`
    - **Docker:** `docker compose logs gateway`
@@ -342,7 +344,7 @@ gradle distModule
 The signed file is generated at:
 
 ```text
-module/build/modl-out/Claude-Subscription-Provider.modl
+module/build/modl-out/CLI-Model-Provider.modl
 ```
 
 The `:module:verifyModl` task validates the generated `.modl` using Ignition's own signature verifier (`ModuleUtil.verifyModuleSignatures`) and checks that the unsigned copy is rejected.
@@ -357,7 +359,7 @@ You can customize the Ignition path and the signing certificate without editing 
 | `-PsigningOrganization="..."` | `SIGNING_ORGANIZATION` | Common name (`CN`) and organization (`O`) of the self-signed certificate shown when installing the module. |
 | `-PkeystoreFile="..."` | `KEYSTORE_FILE` | Path to your own `.p12` file for signing the module. |
 | `-PkeystorePassword="..."` | `KEYSTORE_PASSWORD` | Password for the `.p12` keystore (change it for your own releases). |
-| `-PkeyAlias="..."` | `KEY_ALIAS` | Key alias inside the keystore (default: `claude-subscription`). |
+| `-PkeyAlias="..."` | `KEY_ALIAS` | Key alias inside the keystore (default: `cli-model-provider`). |
 
 Example:
 

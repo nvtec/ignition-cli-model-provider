@@ -1,4 +1,4 @@
-package com.nvtec.claudebridge.ignition;
+package com.nvtec.climodelprovider.ignition;
 
 import com.inductiveautomation.ignition.gateway.dataroutes.openapi.annotations.DescriptionKey;
 import com.inductiveautomation.ignition.gateway.dataroutes.openapi.annotations.FormCategoryKey;
@@ -9,7 +9,7 @@ import com.inductiveautomation.ignition.gateway.secrets.SecretConfig;
 import com.inductiveautomation.ignition.gateway.web.nav.FormFieldType;
 
 /**
- * Settings of a "Claude Subscription (CLI)" model provider. The gateway builds the provider's web form from
+ * Settings of a "CLI Model Provider" provider. The gateway builds the provider's web form from
  * the annotated ones ("Claude program" and "OAuth token"); the others keep their defaults.
  *
  * @param claudeExecutable      full path of the claude program; blank finds it, also in people's profiles
@@ -28,16 +28,16 @@ import com.inductiveautomation.ignition.gateway.web.nav.FormFieldType;
  *                              their turn, up to the timeout, then get "is rate limiting requests"
  */
 public record ClaudeCliSettings(@IsNullable
-                                @FormCategoryKey("ClaudeCli.Provider.connection")
+                                @FormCategoryKey("CliModelProvider.Provider.connection")
                                 @Label("Claude program")
-                                @DescriptionKey("ClaudeCli.Provider.claudeExecutable.desc")
+                                @DescriptionKey("CliModelProvider.Provider.claudeExecutable.desc")
                                 @FormField(FormFieldType.TEXT)
                                 String claudeExecutable,
                                 String userProfileFolder,
                                 @IsNullable
-                                @FormCategoryKey("ClaudeCli.Provider.connection")
+                                @FormCategoryKey("CliModelProvider.Provider.connection")
                                 @Label("OAuth token")
-                                @DescriptionKey("ClaudeCli.Provider.oauthToken.desc")
+                                @DescriptionKey("CliModelProvider.Provider.oauthToken.desc")
                                 @FormField(FormFieldType.SECRET)
                                 SecretConfig oauthToken,
                                 String defaultModel, String models, String effort, Integer timeoutSeconds,

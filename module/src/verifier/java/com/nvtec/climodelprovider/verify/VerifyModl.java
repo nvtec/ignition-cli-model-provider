@@ -1,4 +1,4 @@
-package com.nvtec.claudebridge.verify;
+package com.nvtec.climodelprovider.verify;
 
 import java.lang.reflect.Method;
 import java.security.cert.Certificate;

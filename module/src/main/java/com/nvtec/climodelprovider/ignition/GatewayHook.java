@@ -1,8 +1,8 @@
-package com.nvtec.claudebridge.ignition;
+package com.nvtec.climodelprovider.ignition;
 
-import com.nvtec.claudebridge.core.BridgeServer;
-import com.nvtec.claudebridge.core.ClaudeCli;
-import com.nvtec.claudebridge.core.Models;
+import com.nvtec.climodelprovider.core.BridgeServer;
+import com.nvtec.climodelprovider.core.ClaudeCli;
+import com.nvtec.climodelprovider.core.Models;
 import com.inductiveautomation.ignition.common.BundleUtil;
 import com.inductiveautomation.ignition.common.licensing.LicenseState;
 import com.inductiveautomation.ignition.gateway.config.ExtensionPoint;
@@ -14,44 +14,44 @@ import org.slf4j.LoggerFactory;
 import java.util.List;
 
 /**
- * Gateway side of the "Claude Subscription Provider" module.
+ * Gateway side of the "CLI Model Provider" module.
  *
  * <ul>
- *   <li>Adds the "Claude Subscription (CLI)" model provider type to Catalyst (Connections &gt; Catalyst &gt;
+ *   <li>Adds the "CLI Model Provider" provider type to Catalyst (Connections &gt; Catalyst &gt;
  *   Model Providers).</li>
  *   <li>Optionally serves a local OpenAI/Anthropic-compatible bridge inside the gateway, when started with
- *   {@code -Dclaudebridge.port=18790} (then point Catalyst's Anthropic provider at http://127.0.0.1:18790/v1).</li>
+ *   {@code -Dclimodelprovider.port=18790} (then point Catalyst's Anthropic provider at http://127.0.0.1:18790/v1).</li>
  * </ul>
  */
 public class GatewayHook extends AbstractGatewayModuleHook {
 
-    private static final Logger LOG = LoggerFactory.getLogger("ClaudeSubscription");
+    private static final Logger LOG = LoggerFactory.getLogger("CliModelProvider");
     private BridgeServer server;
 
     @Override
     public void setup(GatewayContext context) {
-        BundleUtil.get().addBundle("ClaudeCli", GatewayHook.class, "ClaudeCli");
-        LOG.info("Claude Subscription Provider set up; by default runs {}",
+        BundleUtil.get().addBundle("CliModelProvider", GatewayHook.class, "CliModelProvider");
+        LOG.info("CLI Model Provider set up; by default runs {}",
                 new ClaudeCli(ClaudeCli.Settings.defaults()).describe());
     }
 
     @Override
     public void startup(LicenseState licenseState) {
-        String port = System.getProperty("claudebridge.port");
+        String port = System.getProperty("climodelprovider.port");
         if (port == null || port.isBlank()) {
             return;
         }
         try {
-            ClaudeCli cli = new ClaudeCli(new ClaudeCli.Settings(System.getProperty("claudebridge.claude"),
-                    System.getProperty("claudebridge.model", "sonnet"), 300, System.getenv("CLAUDE_CODE_OAUTH_TOKEN"),
+            ClaudeCli cli = new ClaudeCli(new ClaudeCli.Settings(System.getProperty("climodelprovider.claude"),
+                    System.getProperty("climodelprovider.model", "sonnet"), 300, System.getenv("CLAUDE_CODE_OAUTH_TOKEN"),
                     null));
             server = new BridgeServer(cli, Integer.parseInt(port.trim()), false,
-                    System.getProperty("claudebridge.key"), Models.CATALOG,
+                    System.getProperty("climodelprovider.key"), Models.CATALOG,
                     a -> LOG.debug("{} {} {} ms ok={} {}", a.api(), a.model(), a.millis(), a.ok(), a.summary()));
             server.start();
-            LOG.info("Claude bridge listening on http://127.0.0.1:{}/v1", server.port());
+            LOG.info("Local bridge listening on http://127.0.0.1:{}/v1", server.port());
         } catch (Throwable t) {
-            LOG.warn("Couldn't start the built-in Claude bridge: {}", t.toString());
+            LOG.warn("Couldn't start the built-in local bridge: {}", t.toString());
         }
     }
 
@@ -61,7 +61,7 @@ public class GatewayHook extends AbstractGatewayModuleHook {
             server.stop();
             server = null;
         }
-        BundleUtil.get().removeBundle("ClaudeCli");
+        BundleUtil.get().removeBundle("CliModelProvider");
     }
 
     @Override
