@@ -42,7 +42,8 @@ public class ClaudeCliModelProvider implements ModelProvider {
 
     @Override
     public String getBaseUrl() {
-        return "claude-cli://" + ClaudeCli.locate().replace('\\', '/');
+        return "claude-cli://" + new ClaudeCli(new ClaudeCli.Settings(settings.claudeExecutable(), null, 0, null, null))
+                .executable().replace('\\', '/');
     }
 
     @Override

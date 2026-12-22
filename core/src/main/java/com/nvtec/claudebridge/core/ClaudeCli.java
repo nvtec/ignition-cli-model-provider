@@ -151,8 +151,21 @@ public final class ClaudeCli {
         return locate();
     }
 
+    private static boolean windows() {
+        return System.getProperty("os.name", "").toLowerCase().contains("win");
+    }
+
+    private static boolean mac() {
+        return System.getProperty("os.name", "").toLowerCase().contains("mac");
+    }
+
+    /** A program file this account may start (on Windows, just that it exists). */
+    private static boolean runnable(File program) {
+        return program.isFile() && (windows() || program.canExecute());
+    }
+
     public static String locate() {
-        boolean windows = System.getProperty("os.name", "").toLowerCase().contains("win");
+        boolean windows = windows();
         List<String> candidates = new ArrayList<>();
         String home = System.getProperty("user.home");
         if (windows) {
@@ -165,6 +178,7 @@ public final class ClaudeCli {
             candidates.add(home + "/.local/bin/claude");
             candidates.add(home + "/.claude/local/claude");
             candidates.add("/usr/local/bin/claude");
+            candidates.add("/usr/bin/claude");
             candidates.add("/opt/homebrew/bin/claude");
         }
         String path = System.getenv("PATH");
@@ -179,7 +193,7 @@ public final class ClaudeCli {
             }
         }
         for (String c : candidates) {
-            if (c != null && new File(c).isFile()) {
+            if (c != null && runnable(new File(c))) {
                 return c;
             }
         }
@@ -187,7 +201,7 @@ public final class ClaudeCli {
         // preferring the one that is signed in to Claude Code and used most recently.
         for (Path profile : signedInProfiles()) {
             Path exe = windows ? profile.resolve(".local\\bin\\claude.exe") : profile.resolve(".local/bin/claude");
-            if (Files.isRegularFile(exe)) {
+            if (runnable(exe.toFile())) {
                 return exe.toString();
             }
             Path npm = profile.resolve("AppData\\Roaming\\npm\\claude.cmd");
@@ -197,7 +211,7 @@ public final class ClaudeCli {
         }
         for (Path profile : allProfiles()) {
             Path exe = windows ? profile.resolve(".local\\bin\\claude.exe") : profile.resolve(".local/bin/claude");
-            if (Files.isRegularFile(exe)) {
+            if (runnable(exe.toFile())) {
                 return exe.toString();
             }
         }
@@ -210,15 +224,32 @@ public final class ClaudeCli {
         return profile.resolve(".claude").resolve(".credentials.json");
     }
 
+    /**
+     * True when the profile has a Claude Code sign-in this account can use. On Linux and macOS the file is readable
+     * only by its owner, so another person's sign-in can exist and still be useless here.
+     */
+    private static boolean signedIn(Path profile) {
+        Path file = credentials(profile);
+        return Files.isRegularFile(file) && (windows() || Files.isReadable(file));
+    }
+
     /** True when this program's own account has a Claude Code sign-in. */
     public static boolean ownAccountSignedIn() {
-        return Files.isRegularFile(credentials(Path.of(System.getProperty("user.home"))));
+        return signedIn(Path.of(System.getProperty("user.home")));
+    }
+
+    /** The setup-token to use: the configured one, else CLAUDE_CODE_OAUTH_TOKEN from the environment, else null. */
+    private String token() {
+        String t = settings.oauthToken();
+        if (t == null || t.isBlank()) {
+            t = System.getenv("CLAUDE_CODE_OAUTH_TOKEN");
+        }
+        return t == null || t.isBlank() ? null : t.trim();
     }
 
     /** The folder that holds every person's profile (C:\Users, /home or /Users). */
     private static Path profilesRoot() {
-        boolean windows = System.getProperty("os.name", "").toLowerCase().contains("win");
-        if (windows) {
+        if (windows()) {
             String pub = System.getenv("PUBLIC");
             if (pub != null && Path.of(pub).getParent() != null) {
                 return Path.of(pub).getParent();
@@ -226,7 +257,7 @@ public final class ClaudeCli {
             String drive = System.getenv("SystemDrive");
             return Path.of((drive == null ? "C:" : drive) + "\\Users");
         }
-        return Path.of(System.getProperty("os.name", "").toLowerCase().contains("mac") ? "/Users" : "/home");
+        return Path.of(mac() ? "/Users" : "/home");
     }
 
     private static List<Path> allProfiles() {
@@ -241,7 +272,7 @@ public final class ClaudeCli {
 
     /** Profiles with a Claude Code sign-in, most recently used first. */
     static List<Path> signedInProfiles() {
-        List<Path> out = new ArrayList<>(allProfiles().stream().filter(p -> Files.isRegularFile(credentials(p))).toList());
+        List<Path> out = new ArrayList<>(allProfiles().stream().filter(ClaudeCli::signedIn).toList());
         out.sort((a, b) -> {
             try {
                 return Files.getLastModifiedTime(credentials(b)).compareTo(Files.getLastModifiedTime(credentials(a)));
@@ -262,7 +293,7 @@ public final class ClaudeCli {
         if (settings.profileDir() != null && !settings.profileDir().isBlank()) {
             return Path.of(settings.profileDir().trim());
         }
-        if (settings.oauthToken() != null && !settings.oauthToken().isBlank()) {
+        if (token() != null) {
             return null;
         }
         if (ownAccountSignedIn()) {
@@ -274,7 +305,7 @@ public final class ClaudeCli {
                 && p.getParent() != null && p.getParent().getFileName() != null
                 && p.getParent().getFileName().toString().equalsIgnoreCase(".local")) {
             Path profile = p.getParent().getParent();
-            if (profile != null && Files.isRegularFile(credentials(profile))) {
+            if (profile != null && signedIn(profile)) {
                 return profile;
             }
         }
@@ -287,10 +318,14 @@ public final class ClaudeCli {
         String who;
         if (settings.oauthToken() != null && !settings.oauthToken().isBlank()) {
             who = "a setup-token";
+        } else if (token() != null) {
+            who = "the setup-token in CLAUDE_CODE_OAUTH_TOKEN";
         } else {
             Path b = borrowedProfile();
             who = b != null ? "the Claude Code sign-in in " + b
-                    : ownAccountSignedIn() ? "this account's own sign-in" : "no sign-in found (run claude auth login, or give a setup-token)";
+                    : ownAccountSignedIn() ? "this account's own sign-in"
+                    : mac() ? "no sign-in file found (on a Mac it is usually in this account's Keychain; if requests fail, give a setup-token)"
+                    : "no sign-in found (run claude auth login, or give a setup-token)";
         }
         return executable() + " with " + who;
     }
@@ -310,7 +345,7 @@ public final class ClaudeCli {
             }
             boolean logged = Boolean.TRUE.equals(m.get("loggedIn"));
             String method = Json.str(m.get("authMethod"));
-            if (settings.oauthToken() != null && !settings.oauthToken().isBlank()) {
+            if (token() != null) {
                 method = "token from claude setup-token";
             }
             return new AuthStatus(true, logged, method, Json.str(m.get("subscriptionType")),
@@ -394,7 +429,10 @@ public final class ClaudeCli {
                 run = exec(cmd, stdin, settings.timeoutSeconds());
             } catch (IOException e) {
                 throw new CliException("Couldn't start Claude Code (" + executable() + "): " + e.getMessage()
-                        + ". Set 'Claude program' to the full path of claude.exe, e.g. C:\\Users\\<you>\\.local\\bin\\claude.exe",
+                        + ". " + (windows()
+                        ? "Set 'Claude program' to the full path of claude.exe, e.g. C:\\Users\\<you>\\.local\\bin\\claude.exe"
+                        : "Install claude where the gateway's account can run it, e.g. /usr/local/bin/claude, or set "
+                                + "'Claude program' to its full path"),
                         CliException.Kind.NOT_FOUND, null, e);
             } finally {
                 RUNNING.decrementAndGet();
@@ -497,8 +535,19 @@ public final class ClaudeCli {
         return f;
     }
 
+    private static Path privateWorkDir;
+
     /** A private, empty folder for the command line to run in, so it never sees anyone's project files. */
-    public static Path workDir() throws IOException {
+    public static synchronized Path workDir() throws IOException {
+        if (!windows()) {
+            // /tmp is shared by every account on Linux: a fixed name made by one account locks out the others, so each
+            // run of this program makes its own (readable only by this account), again if a cleaner removed it.
+            if (privateWorkDir == null || !Files.isDirectory(privateWorkDir)) {
+                privateWorkDir = Files.createTempDirectory("claude-bridge-work-");
+                privateWorkDir.toFile().deleteOnExit();
+            }
+            return privateWorkDir;
+        }
         Path p = Path.of(System.getProperty("java.io.tmpdir"), "claude-bridge-work");
         Files.createDirectories(p);
         return p;
@@ -516,8 +565,9 @@ public final class ClaudeCli {
         // Never let an API key take over: the subscription login (or its token) pays.
         env.remove("ANTHROPIC_API_KEY");
         env.remove("ANTHROPIC_AUTH_TOKEN");
-        if (settings.oauthToken() != null && !settings.oauthToken().isBlank()) {
-            env.put("CLAUDE_CODE_OAUTH_TOKEN", settings.oauthToken().trim());
+        String token = token();
+        if (token != null) {
+            env.put("CLAUDE_CODE_OAUTH_TOKEN", token);
         } else {
             Path profile = borrowedProfile();
             if (profile != null) {

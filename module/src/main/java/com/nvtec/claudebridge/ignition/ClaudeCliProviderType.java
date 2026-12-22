@@ -62,7 +62,7 @@ public class ClaudeCliProviderType extends ModelProviderExtensionPoint<ClaudeCli
         }
         String exe = settings.claudeExecutable() == null ? "" : settings.claudeExecutable().trim();
         if (!exe.isEmpty() && !exe.toLowerCase().matches(".*[\\\\/]?claude(\\.exe|\\.cmd)?$")) {
-            errors.addFieldMessage("claudeExecutable", "'claudeExecutable' must be the claude program (claude.exe)");
+            errors.addFieldMessage("claudeExecutable", "'claudeExecutable' must be the full path of the claude program (claude.exe on Windows, claude on Linux and macOS)");
         }
     }
 }
