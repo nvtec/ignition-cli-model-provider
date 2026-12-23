@@ -2,7 +2,7 @@
 
 # CLI Model Provider for Ignition 2027 Catalyst
 
-> **Free and made for the Ignition community.** The module runs entirely on your own gateway. If you paste a token into the provider, Ignition stores it encrypted on your gateway, and it is never sent to the module's developer. Claude Code connects directly to Anthropic with your own account.
+> **Free and made for the Ignition community.** The module runs entirely on your own gateway. It uses the session you start in Claude Code with `claude auth login` and never sends your credentials to the module's developer. Claude Code connects directly to Anthropic with your own account.
 
 A module for **Ignition 2027** that adds a model provider type called **`CLI Model Provider`** to Catalyst.
 
@@ -16,7 +16,7 @@ Every Catalyst request (*Diagnostic Summary*, Designer assistance, *Agents*, etc
 
 ## Features
 
-- **No API key:** uses your Claude Code session (`claude auth login`) or a token generated with `claude setup-token`.
+- **No API key:** uses the Claude Code session you start with `claude auth login`.
 - **Native Catalyst integration:** shows up as just another provider type under `Connections → Catalyst → Model Providers`.
 - **Text and image support:** sends text and Base64 / *data URL* encoded images (PNG, JPEG, GIF and WebP, up to 20 images per request and 5 MB per image). For security reasons, external `http(s)` image links are **not** downloaded from the gateway.
 - **Structured output and tools support:** works with JSON responses and Catalyst tool calls.
@@ -42,12 +42,12 @@ Every Catalyst request (*Diagnostic Summary*, Designer assistance, *Agents*, etc
 
 ## Installation and usage
 
-| Your gateway runs on | Where to install `claude` | How to authenticate it |
+| Your gateway runs on | Where to install `claude` | Where to run `claude auth login` |
 | --- | --- | --- |
-| **Windows** | `C:\Users\<your-user>\.local\bin\claude.exe` | Claude Code session (simplest) or token |
-| **Linux** | `/usr/bin/claude` or `/usr/local/bin/claude` | **Token** |
-| **macOS** | `/opt/homebrew/bin/claude` or `/usr/local/bin/claude` | **Token** |
-| **Docker** | Inside the Ignition image | **Token** (see [Ignition in Docker](#ignition-in-docker)) |
+| **Windows** | `C:\Users\<your-user>\.local\bin\claude.exe` | In your terminal, as your own user |
+| **Linux** | `/usr/bin/claude` or `/usr/local/bin/claude` | In the terminal, as the user that runs Ignition |
+| **macOS** | `/opt/homebrew/bin/claude` or `/usr/local/bin/claude` | In the terminal, as the user that runs Ignition |
+| **Docker** | Inside the Ignition image | Inside the container (see [Ignition in Docker](#ignition-in-docker)) |
 
 ### Step 1: Install Claude Code (on the gateway machine)
 
@@ -106,44 +106,39 @@ command -v claude
 
 ---
 
-### Step 2: Authenticate Claude Code
+### Step 2: Sign in to Claude Code
 
-Choose **one** of the two options.
+You need a Claude plan that includes Claude Code. Sign in **on the gateway machine** with `claude auth login`. Your browser opens so you can approve access; if it doesn't, copy the address shown in the terminal into your browser and, if you get a code, paste it into the terminal.
 
-#### Option A: OAuth token (recommended on Linux, macOS and Docker)
+#### Windows
 
-This is a long-lived token tied to your Claude subscription. **It is not an API key**, and it [lasts one year](https://code.claude.com/docs/en/authentication#generate-a-long-lived-token). It requires a Pro, Max, Ultra, Team or Enterprise plan.
+In PowerShell, as the user who installed Claude Code:
 
-1. On any computer with a browser and Claude Code installed (it doesn't have to be the gateway), open a terminal and run:
-
-   ```bash
-   claude setup-token
-   ```
-
-2. Your browser opens. Sign in with your Claude account and approve access.
-3. Go back to the terminal and copy the whole token, with no spaces or line breaks. Claude Code **doesn't save it**: if you lose it, generate another one.
-4. Paste it into the provider's **OAuth token** field in [Step 4](#step-4-create-the-provider-in-catalyst).
-
-> **Treat it like a password.** Anyone who has it can use up your subscription. Don't commit it to a repository or share it in screenshots.
-
-Write down the date you created it. Before it turns one year old, run `claude setup-token` again and replace it in the provider.
-
-#### Option B: Claude Code session (simplest on Windows)
-
-On the gateway machine, as the user who installed Claude Code:
-
-```bash
+```powershell
 claude auth login
 claude auth status
 ```
 
-`claude auth login` opens your browser so you can sign in. Then leave the **OAuth token** field empty: the module looks for that session.
+When the Ignition service runs as *Local System*, the module can use your user's session.
 
-- **Windows:** when the Ignition service runs as *Local System*, the module can use your user's session.
-- **Linux:** this only works if Ignition runs as the same user who signed in, because the credentials file is private.
-- **macOS:** the session is normally stored in your user's Keychain, and a gateway running under another account probably can't use it.
+#### Linux and macOS
 
-The session also expires. When it does, run `claude auth login` again.
+Sign in as **the same user that runs Ignition**, because another user's session is private and the gateway can't read it:
+
+```bash
+sudo -H -u <ignition-user> claude auth login
+sudo -H -u <ignition-user> claude auth status
+```
+
+To find out which user that is, use the `ps` command from [Step 1](#linux). If Ignition runs as your own user, run the commands without `sudo`.
+
+#### Docker
+
+Sign in inside the container, as explained in [Ignition in Docker](#ignition-in-docker).
+
+#### When to repeat it
+
+The session expires after a while. [`claude auth status --text`](https://code.claude.com/docs/en/authentication#check-when-a-stored-login-ends) may show the date. When it expires, run `claude auth login` again as the same user.
 
 ---
 
@@ -164,8 +159,7 @@ The session also expires. When it does, run `claude auth login` again.
 
    | Field | What to enter |
    | --- | --- |
-   | **Claude program** | Leave it empty so the module finds `claude`. If it can't, enter the full path **on the gateway machine**, not on the computer you're browsing from. |
-   | **OAuth token** | If you use a token, choose **Embedded** and paste it; Ignition stores it encrypted. If you have a *Secret Provider*, you can use **Referenced**. If you use the Claude Code session, leave it as **None**. |
+   | **Claude program (optional)** | Optional. Leave it empty so the module finds `claude`. If it can't, enter the full path **on the gateway machine**, not on the computer you're browsing from. |
 
    **Claude program** examples:
 
@@ -173,18 +167,18 @@ The session also expires. When it does, run `claude auth login` again.
    - Linux: `/usr/local/bin/claude`
    - macOS: `/opt/homebrew/bin/claude`
 
-4. Save your changes.
+4. You don't need to change anything under **Advanced**. Save your changes.
 
 #### Security warning: Claude program
 
-> **The gateway runs whatever program you enter in this field.** The module only checks that the name ends in `claude`, `claude.exe` or `claude.cmd`; **it doesn't verify that it is the genuine Claude Code**. Another program with that name would run with the Ignition service's permissions and would receive the configured **OAuth token** and the content of Catalyst requests.
+> **The gateway runs whatever program you enter in this field.** The module only checks that the name ends in `claude`, `claude.exe` or `claude.cmd`; **it doesn't verify that it is the genuine Claude Code**. Another program with that name would run with the Ignition service's permissions and would have access to your Claude Code session and the content of Catalyst requests.
 
 For this to happen, someone would need to be able to edit the provider and have that program on the gateway machine. To reduce the risk:
 
 - Leave the field empty if the module finds `claude` on its own. If you fill it in, only use the path of a Claude Code installed from official sources.
 - Limit who can edit the gateway configuration.
 - Protect the file and its folder so that only trusted people can replace it.
-- Run the Ignition service under an account without administrator privileges. On Windows, that account may not be able to read your user's session; in that case, use a token.
+- Run the Ignition service under an account without administrator privileges. On Windows, that account may not be able to read your user's session; in that case, run `claude auth login` as that same account.
 
 ---
 
@@ -198,7 +192,7 @@ For this to happen, someone would need to be able to edit the provider and have 
 
 ## Ignition in Docker
 
-A container can't see the host's programs or session, and the Windows or macOS `claude` doesn't work inside a Linux container. The solution is to include Claude Code in the image and authenticate it with a token.
+A container can't see the host's programs or session, and the Windows or macOS `claude` doesn't work inside a Linux container. The solution is to include Claude Code in the image and sign in inside the container.
 
 **1. Create a `Dockerfile`** based on the official Ignition image:
 
@@ -218,6 +212,9 @@ RUN apt-get update \
  && rm -rf /var/lib/apt/lists/*
 USER ignition
 
+# Folder where Claude Code stores the session
+RUN mkdir -p /home/ignition/.claude
+
 # Stops the build if the Ignition user can't run claude
 RUN claude --version
 ```
@@ -235,12 +232,14 @@ services:
       - "8088:8088"
     volumes:
       - gw-data:/usr/local/bin/ignition/data
+      - claude-session:/home/ignition/.claude
 
 volumes:
   gw-data:
+  claude-session:
 ```
 
-Replace `<ignition-2027-tag>` with an [official image tag](https://hub.docker.com/r/inductiveautomation/ignition/tags) compatible with the module (recommended 2027.2.0-beta4). If you already have a `compose` file, just replace `image:` with the `build:` block. Keep the data volume: it holds the module and the configuration.
+Replace `<ignition-2027-tag>` with an [official image tag](https://hub.docker.com/r/inductiveautomation/ignition/tags) compatible with the module (recommended 2027.2.0-beta4). If you already have a `compose` file, replace `image:` with the `build:` block and add the `claude-session` volume. Keep the data volume too: it holds the module and the configuration.
 
 **3. Build and start the gateway:**
 
@@ -249,7 +248,16 @@ docker compose up -d --build
 docker compose exec gateway claude --version
 ```
 
-**4. Continue with [Step 3](#step-3-install-the-module-in-ignition).** Get the token on your computer with `claude setup-token`, paste it into **OAuth token**, and leave **Claude program** empty.
+**4. Sign in inside the container:**
+
+```bash
+docker compose exec gateway claude auth login
+docker compose exec gateway claude auth status
+```
+
+Open the address shown in the terminal in your browser, approve access and, if you get a code, paste it into the terminal. The `claude-session` volume keeps the session when you recreate the container. It holds your credentials, so don't share it.
+
+**5. Continue with [Step 3](#step-3-install-the-module-in-ignition)** and leave **Claude program** empty.
 
 To update Claude Code, rebuild the image:
 
@@ -257,20 +265,6 @@ To update Claude Code, rebuild the image:
 docker compose build --no-cache
 docker compose up -d
 ```
-
-<details>
-<summary>Alternative: pass the token as an environment variable</summary>
-
-If **OAuth token** is empty, the module uses the gateway's `CLAUDE_CODE_OAUTH_TOKEN` variable. With a `.env` file that you keep out of the repository, add this to the service:
-
-```yaml
-    environment:
-      CLAUDE_CODE_OAUTH_TOKEN: ${CLAUDE_CODE_OAUTH_TOKEN}
-```
-
-The value is visible to anyone who can run `docker inspect`, so the provider field is recommended.
-
-</details>
 
 ---
 
@@ -284,25 +278,31 @@ The value is visible to anyone who can run `docker inspect`, so the provider fie
    - **Docker:** `docker compose logs gateway`
 2. When the provider starts, the module logs which executable it uses and with which credentials. For example:
    ```text
-   Model provider 'Claude' runs /usr/local/bin/claude with a setup-token
+   Model provider 'Claude' runs /usr/local/bin/claude with this account's own sign-in
    ```
 3. Depending on the message:
 
    | Message | What to do |
    | --- | --- |
    | `Cannot run program` / `Couldn't start Claude Code` | Claude Code isn't installed or the service account can't run it. Review [Step 1](#step-1-install-claude-code-on-the-gateway-machine) or enter the full path in **Claude program**. |
-   | `no sign-in found` / `no sign-in file found` | There is no token or session the gateway can read. Generate a token and paste it into **OAuth token**. |
-   | `Claude Code isn't signed in or its sign-in expired` | The token or session is invalid or has expired. Generate another token (copy all of it) or run `claude auth login` again. |
+   | `no sign-in found` / `no sign-in file found` | The gateway can't find a session it can read. Repeat [Step 2](#step-2-sign-in-to-claude-code) as the account that runs Ignition. On macOS, `no sign-in file found` can appear even if the session is in the Keychain. |
+   | `Claude Code isn't signed in or its sign-in expired` | The session is invalid or has expired. Run `claude auth login` again. |
    | `has reached its usage limit` | Wait for the reset time shown or check your subscription usage. |
    | `Refused to pass ... to a batch file` | On Windows, you installed Claude Code with npm (`claude.cmd`). Point **Claude program** to the native `claude.exe` executable. |
-
-### The **Claude program** and **OAuth token** fields don't appear
-
-Check under **`Platform → Modules`** that you have version **1.0.8** or later, and restart the gateway after updating.
 
 ### `claude` works in my terminal but not in Ignition
 
 The service runs under another account. On Linux, check the `sudo -u <ignition-user> claude --version` command from Step 1. Also make sure the gateway has outbound HTTPS access; if it uses a proxy or firewall, see the [Claude Code network requirements](https://code.claude.com/docs/en/network-config).
+
+### Last resort: OAuth token (not recommended)
+
+> **We don't recommend this method.** Use `claude auth login`. Only try the token if you have checked everything above and the gateway still can't use your session. First, read the [Claude Code credential use conditions](https://code.claude.com/docs/en/legal-and-compliance).
+
+1. On a computer with a browser and Claude Code, run `claude setup-token`, approve access and copy the whole token. It [lasts one year](https://code.claude.com/docs/en/authentication#generate-a-long-lived-token), and Claude Code doesn't save it.
+2. Edit the provider and find **OAuth token** in the **Advanced** section. When you create a provider, open that section with the **Show Advanced** button.
+3. Choose **Embedded**, paste the token and save. Ignition stores it encrypted on your gateway.
+
+Treat it like a password: anyone who has it can use up your subscription. While a token is configured, the module uses it instead of your session. To go back to `claude auth login`, change the field to **None**.
 
 ---
 
@@ -311,7 +311,7 @@ The service runs under another account. On Linux, check the `sudo -u <ignition-u
 - Each response starts a `claude` process, so there is a latency of a few seconds per request.
 - Only Base64 / *data URL* images are sent (PNG, JPEG, GIF, WebP); external web links to images are not downloaded.
 - Usage counts directly against your Claude subscription limits.
-- **Compatibility:** the current version has only been tested on Ignition `2027.2.0-beta4` (`requiredFrameworkVersion = 8`) and `com.inductiveautomation.catalyst.core`. Use on a real Linux or macOS gateway hasn't been confirmed yet; if you try it, please share the result in *Issues*.
+- **Compatibility:** the current version has only been tested on Ignition `2027.2.0-beta4` (`requiredFrameworkVersion = 8`) and `com.inductiveautomation.catalyst.core`. It has been used with `claude auth login` on Windows, Linux and Docker. Use on macOS hasn't been confirmed yet; if you try it, please share the result in *Issues*.
 
 ---
 

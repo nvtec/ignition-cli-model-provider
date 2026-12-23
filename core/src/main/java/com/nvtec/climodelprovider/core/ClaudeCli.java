@@ -324,8 +324,8 @@ public final class ClaudeCli {
             Path b = borrowedProfile();
             who = b != null ? "the Claude Code sign-in in " + b
                     : ownAccountSignedIn() ? "this account's own sign-in"
-                    : mac() ? "no sign-in file found (on a Mac it is usually in this account's Keychain; if requests fail, give a setup-token)"
-                    : "no sign-in found (run claude auth login, or give a setup-token)";
+                    : mac() ? "no sign-in file found (on a Mac it is usually in this account's Keychain; if requests fail, run claude auth login with this account)"
+                    : "no sign-in found (run claude auth login with the account that runs the gateway)";
         }
         return executable() + " with " + who;
     }
@@ -350,7 +350,7 @@ public final class ClaudeCli {
             }
             return new AuthStatus(true, logged, method, Json.str(m.get("subscriptionType")),
                     Json.str(m.get("loginExpiresAt")), version, exe,
-                    logged ? null : "Not signed in: run `claude auth login` (or `claude setup-token`).");
+                    logged ? null : "Not signed in: run `claude auth login`.");
         } catch (IOException e) {
             return new AuthStatus(false, false, null, null, null, null, exe,
                     "Claude Code isn't installed here (" + e.getMessage() + ")");

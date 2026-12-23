@@ -67,8 +67,7 @@ public final class Limits {
         }
         if (auth) {
             return new ClaudeCli.CliException("Claude Code isn't signed in or its sign-in expired: " + firstLine(message)
-                    + ". On the gateway computer run `claude auth login` (or give the provider a token from "
-                    + "`claude setup-token`).", ClaudeCli.CliException.Kind.AUTH, null, null);
+                    + ". On the gateway computer run `claude auth login`.", ClaudeCli.CliException.Kind.AUTH, null, null);
         }
         return new ClaudeCli.CliException(message, ClaudeCli.CliException.Kind.ERROR, null, null);
     }

@@ -10,7 +10,7 @@ import com.inductiveautomation.ignition.gateway.web.nav.FormFieldType;
 
 /**
  * Settings of a "CLI Model Provider" provider. The gateway builds the provider's web form from
- * the annotated ones ("Claude program" and "OAuth token"); the others keep their defaults.
+ * the annotated ones ("Claude program", and "OAuth token" under Advanced); the others keep their defaults.
  *
  * @param claudeExecutable      full path of the claude program; blank finds it, also in people's profiles
  *                              (e.g. C:\Users\you\.local\bin\claude.exe or /usr/local/bin/claude) when the gateway runs as a service
@@ -29,14 +29,14 @@ import com.inductiveautomation.ignition.gateway.web.nav.FormFieldType;
  */
 public record ClaudeCliSettings(@IsNullable
                                 @FormCategoryKey("CliModelProvider.Provider.connection")
-                                @Label("Claude program")
+                                @Label("Claude program (optional)")
                                 @DescriptionKey("CliModelProvider.Provider.claudeExecutable.desc")
                                 @FormField(FormFieldType.TEXT)
                                 String claudeExecutable,
                                 String userProfileFolder,
                                 @IsNullable
-                                @FormCategoryKey("CliModelProvider.Provider.connection")
-                                @Label("OAuth token")
+                                @FormCategoryKey("CliModelProvider.Provider.advanced")
+                                @Label("OAuth token (not recommended, last resort only)")
                                 @DescriptionKey("CliModelProvider.Provider.oauthToken.desc")
                                 @FormField(FormFieldType.SECRET)
                                 SecretConfig oauthToken,

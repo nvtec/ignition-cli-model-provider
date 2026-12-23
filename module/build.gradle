@@ -11,7 +11,7 @@ def ignitionHome = file(project.findProperty('ignitionHome') ?: System.getenv('I
 def catalystModl = new File(ignitionHome, 'user-lib/modules/Catalyst Core-module.modl')
 def catalystJarsDir = layout.buildDirectory.dir('catalyst-jars')
 
-def moduleVersion = '1.0.9'
+def moduleVersion = '1.0.10'
 
 tasks.register('catalystJars', Copy) {
     description = 'Unpacks the Catalyst Core jars to compile against.'
